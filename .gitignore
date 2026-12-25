@@ -1,0 +1,23 @@
+# Compiler files
+cache/
+out/
+
+# Commonly ignored directories
+.logs/
+.ignore/
+
+# Commonly ignored files
+*.log
+*.tmp
+*.swp
+
+# Ignores development broadcast logs
+/broadcast
+
+# Docs
+docs/
+
+# Dotenv file
+.env
+.env.*
+!.env.example
