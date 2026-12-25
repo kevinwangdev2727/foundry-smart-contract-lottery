@@ -41,7 +41,7 @@ contract RaffleTest is Test {
     }
 
     function testRaffleInitializesInOpenState() public view {
-        assert(raffle.getRaffleState() == Raffle.RaffleState.OPEN);
+        assertTrue(raffle.getRaffleState() == Raffle.RaffleState.OPEN);
     }
 
     function testRaffleRevertsWhenYouDontPayEnough() public {
@@ -54,7 +54,7 @@ contract RaffleTest is Test {
         vm.prank(PLAYER);
         raffle.enterRaffle{value: entranceFee}();
         address playerRecorded = raffle.getPlayer(0);
-        assert(playerRecorded == PLAYER);
+        assertTrue(playerRecorded == PLAYER);
     }
     function testEnteringRaffleEmitsEvent() public {
         vm.prank(PLAYER);
@@ -79,7 +79,7 @@ contract RaffleTest is Test {
         vm.warp(block.timestamp + interval + 1);
         vm.roll(block.number + 1);
         (bool upkeepNeeded, ) = raffle.checkUpkeep("");
-        assert(!upkeepNeeded);
+        assertFalse(upkeepNeeded);
     }
     function testCheckUpkeepReturnsFalseIfRaffleNotOpen() public {
         vm.prank(PLAYER);
@@ -88,10 +88,21 @@ contract RaffleTest is Test {
         vm.roll(block.number + 1);
         raffle.performUpkeep("");
         (bool upkeepNeeded, ) = raffle.checkUpkeep("");
-        assert(!upkeepNeeded);
+        assertFalse(upkeepNeeded);
     }
-
     // Chanllenge
-    // testCheckUpkeepReturnsFalseIfEnoughTimeHasPassed
-    // testCheckUpkeepReturnsTrueWhenParametersAreGood
+    function testCheckUpkeepReturnsFalseIfEnoughTimeHasntPassed() public {
+        vm.prank(PLAYER);
+        raffle.enterRaffle{value: entranceFee}();
+        (bool upkeepNeeded, ) = raffle.checkUpkeep("");
+        assertFalse(upkeepNeeded);
+    }
+    function testCheckUpkeepReturnsTrueWhenParametersAreGood() public {
+        vm.prank(PLAYER);
+        raffle.enterRaffle{value: entranceFee}();
+        vm.warp(block.timestamp + interval + 1);
+        vm.roll(block.number + 1);
+        (bool upkeepNeeded, ) = raffle.checkUpkeep("");
+        assertTrue(upkeepNeeded);
+    }
 }
