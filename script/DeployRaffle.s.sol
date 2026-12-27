@@ -7,7 +7,9 @@ import {HelperConfig} from "./HelperConfig.s.sol";
 import {CreateSubscription, FundSubscription, AddConsumer} from "./Interactions.s.sol";
 
 contract DeployRaffle is Script {
-    function run() public {}
+    function run() public returns (Raffle, HelperConfig) {
+        return deployContract();
+    }
 
     function deployContract() public returns (Raffle, HelperConfig) {
         HelperConfig helperConfig = new HelperConfig();
@@ -19,16 +21,20 @@ contract DeployRaffle is Script {
             (
                 networkConfig.subscriptionId,
                 networkConfig.vrfCoordinator
-            ) = createSubscription.createSubscriptionUsingConfig();
+            ) = createSubscription.createSubscription(
+                networkConfig.vrfCoordinator,
+                networkConfig.account
+            );
             FundSubscription fundSubscription = new FundSubscription();
             fundSubscription.fundSubscription(
                 networkConfig.vrfCoordinator,
                 networkConfig.subscriptionId,
-                networkConfig.link
+                networkConfig.link,
+                networkConfig.account
             );
         }
 
-        vm.startBroadcast();
+        vm.startBroadcast(networkConfig.account);
         Raffle raffle = new Raffle(
             networkConfig.entranceFee,
             networkConfig.interval,
@@ -43,7 +49,8 @@ contract DeployRaffle is Script {
         addConsumer.addConsumer(
             address(raffle),
             networkConfig.vrfCoordinator,
-            networkConfig.subscriptionId
+            networkConfig.subscriptionId,
+            networkConfig.account
         );
 
         return (raffle, helperConfig);

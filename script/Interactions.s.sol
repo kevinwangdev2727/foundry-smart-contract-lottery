@@ -11,14 +11,16 @@ contract CreateSubscription is Script {
     function createSubscriptionUsingConfig() public returns (uint256, address) {
         HelperConfig helperConfig = new HelperConfig();
         address vrfCoordinator = helperConfig.getNetworkConfig().vrfCoordinator;
-        (uint256 subId, ) = createSubscription(vrfCoordinator);
+        address account = helperConfig.getNetworkConfig().account;
+        (uint256 subId, ) = createSubscription(vrfCoordinator, account);
         return (subId, vrfCoordinator);
     }
     function createSubscription(
-        address vrfCoordinator
+        address vrfCoordinator,
+        address account
     ) public returns (uint256, address) {
         console.log("Creating subscription on Chain ID:", block.chainid);
-        vm.startBroadcast();
+        vm.startBroadcast(account);
         uint256 subscriptionId = VRFCoordinatorV2_5Mock(vrfCoordinator)
             .createSubscription();
         vm.stopBroadcast();
@@ -40,12 +42,14 @@ contract FundSubscription is Script, CodeConstants {
         address vrfCoordinator = helperConfig.getNetworkConfig().vrfCoordinator;
         uint256 subscriptionId = helperConfig.getNetworkConfig().subscriptionId;
         address linkToken = helperConfig.getNetworkConfig().link;
-        fundSubscription(vrfCoordinator, subscriptionId, linkToken);
+        address account = helperConfig.getNetworkConfig().account;
+        fundSubscription(vrfCoordinator, subscriptionId, linkToken, account);
     }
     function fundSubscription(
         address vrfCoordinator,
         uint256 subscriptionId,
-        address linkToken
+        address linkToken,
+        address account
     ) public {
         console.log("Funding subscription with ID:", subscriptionId);
         console.log("Using vrfCoordinator:", vrfCoordinator);
@@ -55,11 +59,11 @@ contract FundSubscription is Script, CodeConstants {
             vm.startBroadcast();
             VRFCoordinatorV2_5Mock(vrfCoordinator).fundSubscription(
                 subscriptionId,
-                FUND_AMOUNT
+                FUND_AMOUNT * 100
             );
             vm.stopBroadcast();
         } else {
-            vm.startBroadcast();
+            vm.startBroadcast(account);
             LinkToken(linkToken).transferAndCall(
                 vrfCoordinator,
                 FUND_AMOUNT,
@@ -80,16 +84,19 @@ contract AddConsumer is Script {
         HelperConfig helperConfig = new HelperConfig();
         address vrfCoordinator = helperConfig.getNetworkConfig().vrfCoordinator;
         uint256 subscriptionId = helperConfig.getNetworkConfig().subscriptionId;
+        address account = helperConfig.getNetworkConfig().account;
         addConsumer(
             mostRecentlyDeployedContract,
             vrfCoordinator,
-            subscriptionId
+            subscriptionId,
+            account
         );
     }
     function addConsumer(
         address contractToAddtoVrf,
         address vrfCoordinator,
-        uint256 subscriptionId
+        uint256 subscriptionId,
+        address account
     ) public {
         console.log(
             "Adding consumer contract:",
@@ -99,7 +106,7 @@ contract AddConsumer is Script {
         );
         console.log("Using vrfCoordinator:", vrfCoordinator);
         console.log("on Chain ID:", block.chainid);
-        vm.startBroadcast();
+        vm.startBroadcast(account);
         VRFCoordinatorV2_5Mock(vrfCoordinator).addConsumer(
             subscriptionId,
             contractToAddtoVrf
